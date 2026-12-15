@@ -35,6 +35,8 @@ from selfgraph.cli import _USAGE_CODES, _metadata, build_parser, main
 from selfgraph.errors import WARNING_HINTS, SelfGraphError, ValidationError, install_command
 from selfgraph.runtime import parse_time, read_json
 
+pytestmark = pytest.mark.usefixtures("isolated_home")
+
 
 def test_namespaces_prints_the_store_namespaces_and_the_active_one(capsys):
     g = fresh_graph("cli-ns")
@@ -223,7 +225,6 @@ def test_unexpected_cli_errors_are_coded_and_mask_credentials(capsys, monkeypatc
 def test_init_without_a_local_node_names_the_command_that_starts_it(capsys, monkeypatch, tmp_path):
     for var in ("SELFGRAPH_STORE", "SELFGRAPH_URI", "SELFGRAPH_NAMESPACE"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", str(tmp_path))
     assert main(["init"]) == 1
     err = capsys.readouterr().err
@@ -300,8 +301,6 @@ def test_sqlite_is_a_store_name_with_a_per_project_default_file(capsys, monkeypa
 
     app = tmp_path / "app"
     (app / ".git").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.chdir(app)
     store = runtime._build_store(runtime.check_settings(runtime.GraphSettings(store="SQLite")))
     digest = hashlib.sha256(os.path.realpath(app).encode()).hexdigest()[:12]
@@ -354,8 +353,6 @@ def test_the_migration_message_names_the_kuzu_install_for_a_uv_tool_install_firs
     (app / ".git").mkdir(parents=True)
     tool.mkdir()
     (tool / "uv-receipt.toml").write_text('[tool]\nrequirements = [{ name = "selfgraph", extras = ["mcp"] }]\n')
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     for key in ("SELFGRAPH_STORE", "SELFGRAPH_URI"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(app)
@@ -380,8 +377,6 @@ def test_no_store_refuses_while_only_the_project_kuzu_file_exists_and_keeps_its_
     pytest.importorskip("kuzu")
     app = tmp_path / "app"
     (app / ".git").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     for key in ("SELFGRAPH_STORE", "SELFGRAPH_URI"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(app)
@@ -422,8 +417,6 @@ def test_no_store_finds_the_shared_kuzu_file_from_any_project(capsys, monkeypatc
     pytest.importorskip("kuzu")
     app = tmp_path / "app"
     (app / ".git").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     for key in ("SELFGRAPH_STORE", "SELFGRAPH_URI"):
         monkeypatch.delenv(key, raising=False)
     shared = str(tmp_path / ".selfgraph" / "default.kuzu")
@@ -461,8 +454,6 @@ def _file_node(folder, **_):
 def test_a_project_started_with_store_hydradb_opens_its_node_beside_the_shared_kuzu_file(capsys, monkeypatch, tmp_path):
     from selfgraph.stores import _local
 
-    for key in ("HOME", "USERPROFILE"):
-        monkeypatch.setenv(key, str(tmp_path))
     for key in ("SELFGRAPH_STORE", "SELFGRAPH_URI"):
         monkeypatch.delenv(key, raising=False)
     shared = tmp_path / ".selfgraph" / "default.kuzu"
@@ -497,8 +488,6 @@ def test_a_project_that_started_on_its_node_stays_there_when_its_sqlite_file_app
 
     app = tmp_path / "app"
     (app / ".git").mkdir(parents=True)
-    for key in ("HOME", "USERPROFILE"):
-        monkeypatch.setenv(key, str(tmp_path))
     for key in ("SELFGRAPH_STORE", "SELFGRAPH_URI"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(app)
@@ -516,8 +505,6 @@ def test_a_project_that_started_on_its_node_stays_there_when_its_sqlite_file_app
 def test_init_names_the_projects_sqlite_file_and_warns_that_database_is_ignored(capsys, monkeypatch, tmp_path):
     app = tmp_path / "app"
     (app / ".git").mkdir(parents=True)
-    for key in ("HOME", "USERPROFILE"):
-        monkeypatch.setenv(key, str(tmp_path))
     for key in ("SELFGRAPH_STORE", "SELFGRAPH_URI", "SELFGRAPH_DATABASE", "SELFGRAPH_NAMESPACE"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(app)

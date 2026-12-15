@@ -33,6 +33,8 @@ from selfgraph._serde import (
 from selfgraph.cli import build_parser, dispatch, main
 from selfgraph.runtime import to_jsonable
 
+pytestmark = pytest.mark.usefixtures("isolated_home")
+
 ANN_ACME = relation_id("person:ann", "WORKS_AT", "company:acme")
 ANN_GLOBEX = relation_id("person:ann", "WORKS_AT", "company:globex")
 ENTITIES = [{"type": "Person", "name": "Ann"}, {"type": "Company", "name": "Acme"}]
@@ -373,8 +375,7 @@ def test_migrate_sends_a_sqlite_source_to_the_local_hydradb_node(capsys, monkeyp
     from selfgraph import runtime
 
     (tmp_path / "app" / ".git").mkdir(parents=True)
-    for key in ("HOME", "USERPROFILE", "PATH"):
-        monkeypatch.setenv(key, str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.chdir(tmp_path / "app")
     sqlite = runtime._default_store_path("sqlite")
     assert main(["--store", "sqlite", "entity", "create", "--name", "Ann", "--type", "Person"]) == 0
@@ -398,10 +399,10 @@ def _sqlite_node(monkeypatch, tmp_path):
             self.folder, self.port = folder, 7687
 
     (tmp_path / "app" / ".git").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.chdir(tmp_path / "app")
     monkeypatch.setattr(_local, "LocalHydraDBStore", Node)
     folder = runtime._default_store_path("hydradb")
+    assert Path(folder).parent == tmp_path / ".selfgraph" / "projects"
     return runtime._default_store_path("sqlite"), os.path.join(folder, "node.sqlite"), os.path.join(folder, "migrated")
 
 
